@@ -1,0 +1,13 @@
+{
+  "address": "127.0.0.1:8080",
+  "log_path": "service.log",
+  "cards_path": "data/cards.json",
+  "extensions_enabled": true,
+  "max_text_length": 1000,
+  "max_request_bytes": 16384,
+  "max_dialogs": 100,
+  "dialog_ttl": "5m",
+  "read_timeout": "5s",
+  "write_timeout": "5s",
+  "idle_timeout": "30s"
+}

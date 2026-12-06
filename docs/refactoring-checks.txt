@@ -1,0 +1,99 @@
+ПР-4: результаты проверок
+
+исходный прототип: sms_parser.go, вариант 3
+
+ДО РЕФАКТОРИНГА
+
+$ go version
+go version go1.27.4 darwin/amd64
+exit: 0
+
+$ gofmt -l sms_parser.go
+(нет вывода)
+exit: 0
+
+$ go vet sms_parser.go
+(нет вывода)
+exit: 0
+
+$ go build -o sms-prototype sms_parser.go
+(нет вывода)
+exit: 0
+
+ПОСЛЕ РЕФАКТОРИНГА
+
+$ go version
+go version go1.27.4 darwin/amd64
+exit: 0
+
+$ go vet ./...
+(нет вывода)
+exit: 0
+
+$ go test -count=1 -v ./...
+?   	smsservice	[no test files]
+=== RUN   TestHTTPValidation
+--- PASS: TestHTTPValidation (0.00s)
+=== RUN   TestWriteFailureAndRecovery
+--- PASS: TestWriteFailureAndRecovery (0.00s)
+=== RUN   TestClarificationOnce
+--- PASS: TestClarificationOnce (0.00s)
+=== RUN   TestBankFailureAndDialogLimits
+--- PASS: TestBankFailureAndDialogLimits (0.00s)
+=== RUN   TestConcurrentLogging
+--- PASS: TestConcurrentLogging (0.00s)
+PASS
+ok  	smsservice/adapters	1.711s
+?   	smsservice/application	[no test files]
+=== RUN   TestParser
+=== RUN   TestParser/block
+=== RUN   TestParser/unblock
+=== RUN   TestParser/short
+=== RUN   TestParser/long
+=== RUN   TestParser/two_cards
+=== RUN   TestParser/unknown
+=== RUN   TestParser/conflicting
+--- PASS: TestParser (0.00s)
+    --- PASS: TestParser/block (0.00s)
+    --- PASS: TestParser/unblock (0.00s)
+    --- PASS: TestParser/short (0.00s)
+    --- PASS: TestParser/long (0.00s)
+    --- PASS: TestParser/two_cards (0.00s)
+    --- PASS: TestParser/unknown (0.00s)
+    --- PASS: TestParser/conflicting (0.00s)
+PASS
+ok  	smsservice/domain	0.949s
+exit: 0
+
+$ go test -count=1 -race ./...
+?   	smsservice	[no test files]
+ok  	smsservice/adapters	2.611s
+?   	smsservice/application	[no test files]
+ok  	smsservice/domain	1.801s
+exit: 0
+
+$ go build -o sms-service .
+(нет вывода)
+exit: 0
+
+HTTP-ПРОВЕРКА
+
+curl POST /sms/parse: 200, parsed, phone=null
+missing text: 400
+empty text: 400
+wrong type: 400
+too long: 400
+unknown field: 400
+unknown dialog: 400
+clarification -> choice -> completed dialog: 200, 200, 400
+corrected card after clarification: parsed
+short card: 200, needs_operator
+long card: 200, needs_operator
+ambiguous card: 200, needs_operator
+32 requests, 8 parallel workers: all 200, parsed
+GET /metrics: 200, request/error counts match
+sms_requests_total 47
+sms_errors_total 7
+sms_processing_seconds_sum 0.0022738520000000003
+log: all successful events retained, no SMS/card/phone
+OpenAPI ПР-3: все 47 HTTP-ответов соответствуют схемам; причина ручной проверки передается.

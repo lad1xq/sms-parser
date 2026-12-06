@@ -1,0 +1,110 @@
+ПР-5: результаты тестирования
+
+Go 1.27.4, darwin/amd64
+итог: тесты, go vet, проверка гонок и сборка пройдены.
+покрытие операторов: 83.9% (полный прогон).
+контрольный набор разбора: 11 из 11 примеров совпали с ожидаемыми результатами.
+нагрузка: 500 requests: all 200, parsed; duration=59.881355583s; mean latency=680.832µs; max latency=14.068645ms; warmup=1; log events=501
+
+$ go version
+go version go1.27.4 darwin/amd64
+exit: 0
+
+$ go vet ./...
+(нет вывода)
+exit: 0
+
+$ RUN_LOAD=1 go test -count=1 -v -coverprofile=coverage.out ./...
+=== RUN   TestConfiguration
+--- PASS: TestConfiguration (0.00s)
+PASS
+coverage: 47.9% of statements
+ok  	smsservice	0.696s	coverage: 47.9% of statements
+=== RUN   TestHTTPValidation
+--- PASS: TestHTTPValidation (0.00s)
+=== RUN   TestWriteFailureAndRecovery
+--- PASS: TestWriteFailureAndRecovery (0.00s)
+=== RUN   TestClarificationOnce
+--- PASS: TestClarificationOnce (0.00s)
+=== RUN   TestBankFailureAndDialogLimits
+--- PASS: TestBankFailureAndDialogLimits (0.00s)
+=== RUN   TestConcurrentLogging
+--- PASS: TestConcurrentLogging (0.00s)
+=== RUN   TestHTTPServer
+--- PASS: TestHTTPServer (0.00s)
+=== RUN   TestLoad500PerMinute
+    load_test.go:78: 500 requests: all 200, parsed; duration=59.881355583s; mean latency=680.832µs; max latency=14.068645ms; warmup=1; log events=501
+--- PASS: TestLoad500PerMinute (59.89s)
+PASS
+coverage: 94.0% of statements
+ok  	smsservice/adapters	61.797s	coverage: 94.0% of statements
+=== RUN   TestTextBoundaries
+--- PASS: TestTextBoundaries (0.00s)
+=== RUN   TestUnexpectedFailureRecovery
+--- PASS: TestUnexpectedFailureRecovery (0.00s)
+=== RUN   TestDisabledClarification
+--- PASS: TestDisabledClarification (0.00s)
+PASS
+coverage: 84.6% of statements
+ok  	smsservice/application	1.137s	coverage: 84.6% of statements
+=== RUN   TestParser
+=== RUN   TestParser/block
+=== RUN   TestParser/unblock
+=== RUN   TestParser/short
+=== RUN   TestParser/fifteen_digits
+=== RUN   TestParser/long
+=== RUN   TestParser/two_cards
+=== RUN   TestParser/unknown
+=== RUN   TestParser/phone_without_plus
+=== RUN   TestParser/two_phones
+=== RUN   TestParser/repeated_card
+=== RUN   TestParser/conflicting
+--- PASS: TestParser (0.00s)
+    --- PASS: TestParser/block (0.00s)
+    --- PASS: TestParser/unblock (0.00s)
+    --- PASS: TestParser/short (0.00s)
+    --- PASS: TestParser/fifteen_digits (0.00s)
+    --- PASS: TestParser/long (0.00s)
+    --- PASS: TestParser/two_cards (0.00s)
+    --- PASS: TestParser/unknown (0.00s)
+    --- PASS: TestParser/phone_without_plus (0.00s)
+    --- PASS: TestParser/two_phones (0.00s)
+    --- PASS: TestParser/repeated_card (0.00s)
+    --- PASS: TestParser/conflicting (0.00s)
+PASS
+coverage: 100.0% of statements
+ok  	smsservice/domain	2.580s	coverage: 100.0% of statements
+exit: 0
+
+$ go test -count=1 -race ./...
+ok  	smsservice	2.804s
+ok  	smsservice/adapters	3.112s
+ok  	smsservice/application	4.225s
+ok  	smsservice/domain	3.662s
+exit: 0
+
+$ go tool cover -func=coverage.out
+smsservice/adapters/clarifier.go:18:		LoadBank	83.3%
+smsservice/adapters/clarifier.go:42:		NewClarifier	100.0%
+smsservice/adapters/clarifier.go:46:		Check		98.0%
+smsservice/adapters/http.go:18:			NewHandler	95.8%
+smsservice/adapters/http.go:52:			decodeRequest	100.0%
+smsservice/adapters/http.go:74:			writeJSON	62.5%
+smsservice/adapters/observability.go:18:	NewFileLogger	75.0%
+smsservice/adapters/observability.go:26:	Write		100.0%
+smsservice/adapters/observability.go:30:	Close		100.0%
+smsservice/adapters/observability.go:41:	Observe		100.0%
+smsservice/adapters/observability.go:51:	Text		100.0%
+smsservice/application/service.go:22:		Process		84.6%
+smsservice/domain/domain.go:64:			NewParser	100.0%
+smsservice/domain/domain.go:68:			Extract		100.0%
+smsservice/domain/domain.go:108:		single		100.0%
+smsservice/main.go:17:				main		0.0%
+smsservice/main.go:23:				run		0.0%
+smsservice/main.go:78:				loadConfig	92.0%
+total:						(statements)	83.9%
+exit: 0
+
+$ go build -o sms-service .
+(нет вывода)
+exit: 0

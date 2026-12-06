@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: разбор банковских SMS
+  version: 0.1.0
+  description: извлечение данных из SMS с передачей результата оператору
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /sms/parse:
+    post:
+      summary: разобрать SMS
+      description: >-
+        без conversation_id начинается новое обращение. для ответа на одно
+        уточнение передается полученный идентификатор. неизвестный или
+        завершенный диалог дает 400. тестовые интеграции можно выключить.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Request'
+            example:
+              text: заблокируйте карту 1111222233334444
+      responses:
+        '200':
+          description: результат разбора, блокировки карты не происходит
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              examples:
+                parsed:
+                  value:
+                    conversation_id: dialog-1
+                    card: '1111222233334444'
+                    phone: null
+                    type: block
+                    status: parsed
+                    reply: null
+                    reason: null
+                clarification:
+                  value:
+                    conversation_id: dialog-2
+                    card: '1111222233334444'
+                    phone: null
+                    type: unknown
+                    status: needs_clarification
+                    reply: 'уточните просьбу: 1 — блокировка, 2 — разблокировка'
+                    reason: тип просьбы не определен
+                manual:
+                  value:
+                    conversation_id: dialog-3
+                    card: null
+                    phone: null
+                    type: block
+                    status: needs_operator
+                    reply: null
+                    reason: карта не найдена в тексте
+        '400':
+          description: неверный JSON, пустой или слишком длинный текст, неверный диалог
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: проверьте формат запроса и текст SMS
+        '500':
+          description: неожиданный внутренний сбой, подробности не раскрываются
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: внутренняя ошибка сервиса
+  /metrics:
+    get:
+      summary: получить счетчики
+      responses:
+        '200':
+          description: количество запросов, ошибок и время без SMS и реквизитов
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: |
+                sms_requests_total 10
+                sms_errors_total 1
+                sms_processing_seconds_sum 0.05
+components:
+  schemas:
+    Request:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+          description: текст SMS, одни пробелы запрещены
+        conversation_id:
+          type: string
+          minLength: 1
+          pattern: '^[A-Za-z0-9_-]+$'
+          description: идентификатор ожидающего уточнения диалога
+    Result:
+      type: object
+      additionalProperties: false
+      required: [conversation_id, card, phone, type, status, reply, reason]
+      properties:
+        conversation_id:
+          type: string
+          minLength: 1
+          description: идентификатор обращения
+        card:
+          type: string
+          nullable: true
+          pattern: '^[0-9]{16}$'
+          description: одна карта из 16 цифр, при отсутствии или неоднозначности null
+        phone:
+          type: string
+          nullable: true
+          pattern: '^\+?[0-9]{11}$'
+          description: отдельный телефон, при отсутствии или неоднозначности null
+        type:
+          type: string
+          enum: [block, unblock, unknown]
+          description: просьба заблокировать, разблокировать или неизвестная просьба
+        status:
+          type: string
+          enum: [parsed, needs_clarification, needs_operator]
+          description: >-
+            parsed — разбор завершен; needs_clarification — одно тестовое
+            уточнение; needs_operator — ручной разбор. обработанный сбой
+            тестовой проверки или неудачное уточнение дают needs_operator.
+        reason:
+          type: string
+          nullable: true
+          description: причина уточнения или ручного разбора без реквизитов, при parsed null
+        reply:
+          type: string
+          nullable: true
+          description: текст имитируемого SMS без реквизитов или null
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: безопасное сообщение без текста SMS и внутренних подробностей
